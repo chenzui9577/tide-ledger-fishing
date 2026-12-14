@@ -41,6 +41,9 @@ export function freshState() {
     today: { caught:0, earned:0, best:0, bestName:'' },
     muted: false,
     castCount: 0,
+    streak: 0,                  // consecutive landed fish; boosts value
+    derby: null,                // {castsLeft, score, landed} while a derby runs
+    derbyBest: 0,
   };
 }
 

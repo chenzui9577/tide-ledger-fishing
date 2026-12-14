@@ -46,17 +46,24 @@ let ui;
 const fishing = new Fishing(state, rng, {
   ground: () => groundById[state.groundId],
   phase(name) { hintEl.innerHTML = HINTS[name] || HINTS.idle; },
-  cast() { advanceTime(18); },
+  cast() {
+    advanceTime(18);
+    if (state.derby) { state.derby.castsLeft--; ui.renderTopbar(); }
+  },
   landed: onLanded,
   escaped(reason) {
     statusEl.textContent = reason;
+    if (state.streak >= 3) ui.toast(`Streak of ${state.streak} broken.`);
+    state.streak = 0;
     advanceTime(6);
     persist();
+    maybeFinishDerby();
   },
 });
 
 ui = new UI(state, {
   travel: travelTo,
+  startDerby,
   buy: buyTackle,
   equip: equipTackle,
   sellAll,
@@ -104,14 +111,23 @@ function onLanded(fish) {
   const { isNew, isRecord } = recordCatch(state, fish.speciesId, fish.size);
   state.stats.caught++;
   state.today.caught++;
+  state.streak++;
+  // a hot streak makes every fish worth a little more at market
+  const streakBonus = Math.min(10, state.streak - 1) * 0.02;
+  if (streakBonus > 0) fish.value = Math.round(fish.value * (1 + streakBonus));
+  if (fish.perfect) fish.value = Math.round(fish.value * 1.1);
+  if (state.derby) {
+    state.derby.landed++;
+    state.derby.score += fish.species.rarity * 10 + Math.round(fish.size / 4) + (fish.perfect ? 15 : 0);
+  }
   if (fish.size > state.today.best) { state.today.best = fish.size; state.today.bestName = fish.species.name; }
   if (fish.friend) state.stats.reunions++;
-  const xp = 6 + fish.species.rarity * 7 + Math.round(fish.species.fight * 1.5);
+  const xp = 6 + fish.species.rarity * 7 + Math.round(fish.species.fight * 1.5) + (fish.perfect ? 8 : 0);
   gainXp(xp);
   advanceTime(10);
   sfx.splash(true);
   statusEl.textContent = `Landed a ${fish.species.name}, ${fish.size} centimetres.`;
-  ui.showCatch(fish, { isNew, isRecord, xp },
+  ui.showCatch(fish, { isNew, isRecord, xp, streak: state.streak, perfect: !!fish.perfect },
     () => { // keep
       state.creel.push({ speciesId: fish.speciesId, size: fish.size, value: fish.value, day: state.day });
       state.stats.kept++;
@@ -124,6 +140,7 @@ function onLanded(fish) {
       sfx.coin();
       celebrateFeats();
       persist();
+      maybeFinishDerby();
     },
     () => { // release — the hook mechanic
       const name = releaseFish(state, fish, rng);
@@ -134,8 +151,35 @@ function onLanded(fish) {
       sfx.plip();
       celebrateFeats();
       persist();
+      maybeFinishDerby();
     });
   persist();
+}
+
+// The Harbour Derby: ten casts, score for rarity, size and perfect hooks.
+// The harbour pays a prize purse of half your score in coins.
+function startDerby() {
+  if (state.derby) { ui.toast('A derby is already running — finish your casts!'); return; }
+  if (fishing.phase !== 'idle') { ui.toast('Finish this cast before entering the derby.'); return; }
+  state.derby = { castsLeft: 10, score: 0, landed: 0 };
+  logLine(state, `Entered the Harbour Derby at ${groundById[state.groundId].name}: 10 casts.`);
+  ui.toast('🏆 Harbour Derby: 10 casts. Rarity, size and perfect hooks score!');
+  sfx.feat();
+  persist();
+}
+
+function maybeFinishDerby() {
+  const derby = state.derby;
+  if (!derby || derby.castsLeft > 0 || fishing.phase !== 'idle') return;
+  state.derby = null;
+  const purse = Math.round(derby.score / 2);
+  const isBest = derby.score > state.derbyBest;
+  state.derbyBest = Math.max(state.derbyBest, derby.score);
+  earn(purse);
+  logLine(state, `Harbour Derby finished: ${derby.score} points from ${derby.landed} fish (+${purse} coins purse).`, 'feat');
+  celebrateFeats();
+  persist();
+  ui.showDerbyResult({ ...derby, purse, isBest, best: state.derbyBest });
 }
 
 function travelTo(groundId) {

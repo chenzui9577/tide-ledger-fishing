@@ -1,4 +1,4 @@
-# Tide Ledger — 6 fishing grounds, 4 dayparts, 32 species, 18 tackle upgrades, a shop, a logbook, 12 feats, and released fish who remember you
+# Tide Ledger — 6 fishing grounds, 4 dayparts, 32 species, 18 tackle upgrades, a shop, a logbook, 12 feats, harbour orders, derby mode, and released fish who remember you
 
 [![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/chenzui9577/tide-ledger-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
@@ -43,6 +43,10 @@ remembers your hands. Because it does. ★
   that change cast reach, fight control, tension cap, bite rate and luck.
 - **Harbour orders** from the inn, the smokehouse, the captain, the
   lighthouse keeper and the harbour cat, paying above market price.
+- **Harbour Derby mode**: ten casts, scored on rarity, size and perfect
+  hooks, with a coin purse and a personal-best board; plus perfect-strike
+  timing, landing streaks that raise market value, and a visible fish shadow
+  circling your bait as the bite approaches.
 - **12 feats**, a day/night clock, a creel economy, synthesized sound
   (cast, plips, bite ding, reel clicks, splashes, coins) and water ambience
   — no audio or image files, everything is drawn and sounded in code.

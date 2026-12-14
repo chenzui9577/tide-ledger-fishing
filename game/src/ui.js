@@ -66,6 +66,10 @@ export class UI {
     $('#hud-weather').title = weather.note;
     $('#hud-coins').textContent = `◉ ${s.coins} coins`;
     $('#hud-creel').textContent = `Creel ${s.creel.length} fish · ${creelValue}c`;
+    const derbyChip = $('#hud-derby');
+    derbyChip.hidden = !s.derby;
+    if (s.derby) derbyChip.textContent = `🏆 Derby ${s.derby.score} pts · ${s.derby.castsLeft} casts left`;
+    if (s.streak >= 2) $('#hud-creel').textContent += ` · 🔥 streak ${s.streak}`;
     $('#hud-rank').textContent = `Rank ${rank.rank} · ${rank.title}`;
     const xpPct = rank.next
       ? Math.round(((s.xp - rank.xp) / (rank.next.xp - rank.xp)) * 100) : 100;
@@ -100,8 +104,24 @@ export class UI {
           ${current ? 'Fishing here' : locked ? `Reach rank ${g.unlock} to travel` : 'Travel & fish →'}</button>
       </article>`;
     }).join('');
+    const weather = weatherOf(s.weather);
+    const derbyCard = `<article class="order-card">
+        <div class="order-head"><h3>🏆 Harbour Derby</h3>
+          <span class="order-reward">${s.derby ? `${s.derby.score} pts · ${s.derby.castsLeft} casts left` : `best ${s.derbyBest} pts`}</span></div>
+        <p class="order-line">Ten casts, wherever you stand. Rarity ×10 + size ÷4 + 15 for a perfect hook.
+        The harbour pays a purse of half your score.</p>
+        <button class="btn btn-gold btn-wide" data-derby ${s.derby ? 'disabled' : ''}>
+          ${s.derby ? 'Derby running — cast!' : 'Enter the derby (10 casts)'}</button>
+      </article>
+      <article class="order-card">
+        <div class="order-head"><h3>${weather.icon} Today: ${weather.name}</h3>
+          <span class="order-reward">bite ×${weather.bite}</span></div>
+        <p class="order-line">${weather.note}</p>
+        <p class="order-hint">Bite by daypart — ◐ Dawn ×1.25 · ☀ Day ×1.0 · ◑ Dusk ×1.3 · ☾ Night ×0.85
+        (but the legendary ones only move at night).</p>
+      </article>`;
     return `<div class="panel-head"><h2>6 Fishing Grounds</h2>
-      <p>Each ground holds different species. Dawn and dusk bite hardest; night belongs to the strange ones.</p></div>${cards}`;
+      <p>Each ground holds different species. Dawn and dusk bite hardest; night belongs to the strange ones.</p></div>${derbyCard}${cards}`;
   }
 
   codexHtml() {
@@ -243,6 +263,8 @@ export class UI {
       b.addEventListener('click', () => this.actions.equip(b.dataset.equip)));
     panel.querySelectorAll('[data-deliver]').forEach(b =>
       b.addEventListener('click', () => this.actions.deliver(Number(b.dataset.deliver))));
+    const derby = panel.querySelector('[data-derby]');
+    if (derby) derby.addEventListener('click', () => this.actions.startDerby());
     const sell = panel.querySelector('[data-sell]');
     if (sell) sell.addEventListener('click', () => this.actions.sellAll());
     const reset = panel.querySelector('[data-reset]');
@@ -266,7 +288,7 @@ export class UI {
   showCatch(fish, meta, onKeep, onRelease) {
     const sp = fish.species;
     const overlay = this.showOverlay(`
-      <p class="catch-kicker">${meta.isNew ? '✦ NEW SPECIES FOR THE CODEX ✦' : meta.isRecord ? '✦ PERSONAL RECORD ✦' : 'LANDED'}</p>
+      <p class="catch-kicker">${meta.perfect ? '✦ PERFECT HOOK ✦ ' : ''}${meta.isNew ? '✦ NEW SPECIES FOR THE CODEX ✦' : meta.isRecord ? '✦ PERSONAL RECORD ✦' : 'LANDED'}${meta.streak >= 2 ? ` · 🔥 STREAK ${meta.streak}` : ''}</p>
       <h2 class="catch-name" style="color:${RARITY_COLORS[sp.rarity]}">
         ${fish.name ? `★ ${esc(fish.name)} the ` : ''}${esc(sp.name)}</h2>
       <canvas id="catch-fish" width="420" height="170"></canvas>
@@ -317,6 +339,23 @@ export class UI {
     overlay.querySelector('#wake').addEventListener('click', () => { this.hideOverlay(); onWake(); });
   }
 
+  showDerbyResult(result) {
+    const overlay = this.showOverlay(`
+      <p class="catch-kicker">🏆 HARBOUR DERBY — FINAL SCORE</p>
+      <h2 class="catch-name">${result.score} points</h2>
+      <div class="catch-stats">
+        <div><span>${result.landed} / 10</span><label>casts landed</label></div>
+        <div><span>◉ ${result.purse}</span><label>prize purse</label></div>
+        <div><span>${result.best}</span><label>${result.isBest ? 'new personal best!' : 'personal best'}</label></div>
+        <div><span>${result.score >= 220 ? 'S' : result.score >= 160 ? 'A' : result.score >= 110 ? 'B' : result.score >= 60 ? 'C' : 'D'}</span><label>derby grade</label></div>
+      </div>
+      <p class="catch-blurb">${result.isBest
+        ? 'The harbour bell rings for you. Your name goes on the derby board.'
+        : 'The old hands nod approvingly. Beat your best next tide.'}</p>
+      <div class="catch-actions"><button class="btn btn-main btn-big" id="derby-close">Back to the water</button></div>`);
+    overlay.querySelector('#derby-close').addEventListener('click', () => this.hideOverlay());
+  }
+
   showHelp() {
     const overlay = this.showOverlay(`
       <p class="catch-kicker">HOW TO FISH THE LEDGER</p>
@@ -332,6 +371,9 @@ export class UI {
         to the same ground — bigger, worth more, and fighting like it remembers you. Because it does.</p>
         <p><b>Progress:</b> sell your creel, fill harbour orders, buy 18 tackle upgrades, and rank up
         to unlock all 6 grounds. Dawn and dusk bite hardest; rain stirs the shallows; fog brings the rare ones close.</p>
+        <p><b>Derby &amp; streaks:</b> enter the Harbour Derby from the Grounds tab — ten casts scored on
+        rarity, size and perfect hooks (strike within a blink of the plunge). Landing fish in a row
+        builds a streak that raises their market value.</p>
         <p><b>Keys:</b> <kbd>SPACE</kbd> cast / strike / reel · <kbd>1–6</kbd> tabs · <kbd>M</kbd> mute · <kbd>H</kbd> help</p>
       </div>
       <div class="catch-actions"><button class="btn btn-main btn-big" id="help-close">Back to the water</button></div>`);

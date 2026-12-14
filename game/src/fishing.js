@@ -23,8 +23,10 @@ export class Fishing {
     this.bobber = null;              // {x,y,vx,vy,landed,dip}
     this.target = null;              // fish deciding whether to bite
     this.waitTimer = 0;
+    this.waitTotal = 1;
     this.nibbleTimer = 0;
     this.biteTimer = 0;
+    this.biteWindow = 0.7;
     this.fight = null;               // {fish,distance,tension,surge,surgeTimer,leap,...}
     this.ripples = [];
     this.particles = [];
@@ -53,6 +55,7 @@ export class Fishing {
         speed: 9 + this.rng() * 20,
         len: 34 + this.rng() * 54,
         wag: this.rng() * 9,
+        leap: 0,
       });
     }
   }
@@ -135,7 +138,9 @@ export class Fishing {
       // striking at a nibble scares the fish; only the real bite counts
       this.scare('Too soon — that was only a nibble.');
     } else if (this.phase === 'bite') {
-      this.hookFish();
+      // striking in the first fifth of a second is a perfect hook
+      const perfect = (this.biteWindow - this.biteTimer) < 0.2;
+      this.hookFish(perfect);
     }
   }
 
@@ -165,12 +170,13 @@ export class Fishing {
     this.reset();
   }
 
-  hookFish() {
+  hookFish(perfect = false) {
     const fish = this.target;
+    fish.perfect = perfect;
     this.fight = {
       fish,
       distance: 0.55 + this.depthZoneFor(this.bobber.x) * 0.16,
-      tension: 0.25,
+      tension: perfect ? 0.08 : 0.25,
       surge: 'calm',            // calm | warning | surging
       surgeTimer: 1.6 + this.rng() * 1.8,
       leap: 0, leapDir: 1,
@@ -180,7 +186,9 @@ export class Fishing {
     this.setPhase('fight');
     sfx.hook();
     this.splash(this.bobber.x, WATER_Y, 16);
-    this.say(fish.name ? `It's ${fish.name}! Hold on — old friends fight hard.` : 'Hooked! Reel gently, ease off when it surges.', 3);
+    this.say(perfect
+      ? `Perfect hook!${fish.name ? ` It's ${fish.name}!` : ''} The line starts slack — use it.`
+      : fish.name ? `It's ${fish.name}! Hold on — old friends fight hard.` : 'Hooked! Reel gently, ease off when it surges.', 3);
   }
 
   reset() {
@@ -211,11 +219,16 @@ export class Fishing {
     }
     this.particles = this.particles.filter(p => p.age < p.life);
 
-    // ambient fish drift and wrap
+    // ambient fish drift and wrap; now and then one leaps clear of the water
     for (const f of this.ambient) {
       f.wag += dt * (3 + f.speed * 0.12);
       f.x += f.dir * f.speed * dt;
       f.y += Math.sin(this.time * 0.8 + f.wag) * 6 * dt;
+      if (f.leap > 0) f.leap = Math.max(0, f.leap - dt * 1.4);
+      else if (this.rng() < dt * 0.012 && f.y < WATER_Y + 120) {
+        f.leap = 1;
+        this.splash(f.x, WATER_Y, 7, 90);
+      }
       if (f.x > SCENE_W + 70) { f.x = -70; }
       if (f.x < -70) { f.x = SCENE_W + 70; }
     }
@@ -258,7 +271,8 @@ export class Fishing {
         }
         if (this.waitTimer <= 0) {
           b.dip = 22;
-          this.biteTimer = Math.max(0.42, 0.78 - this.target.species.rarity * 0.06);
+          this.biteWindow = Math.max(0.42, 0.78 - this.target.species.rarity * 0.06);
+          this.biteTimer = this.biteWindow;
           this.setPhase('bite');
           sfx.bite();
           this.splash(b.x, WATER_Y, 10, 90);
@@ -282,6 +296,7 @@ export class Fishing {
     const dp = DAYPARTS.find(d => d.id === daypartOf(this.state.minutes));
     const rate = this.stats.bite * dp.bite * weatherOf(this.state.weather).bite;
     this.waitTimer = (2.2 + this.rng() * 4.5) / rate;
+    this.waitTotal = this.waitTimer;
     this.nibbleTimer = 0.8 + this.rng() * 1.2;
     this.setPhase('waiting');
     const zoneName = ['the shallows', 'mid-water', 'the deep'][zone];
@@ -365,9 +380,33 @@ export class Fishing {
     drawBackdrop(ctx, view);
     drawWater(ctx, view);
 
-    // ambient silhouettes under the surface
+    // ambient silhouettes under the surface, one occasionally leaping
     for (const f of this.ambient) {
-      drawFish(ctx, f.x, f.y, f.len, f.dir, f.species, { wag: f.wag, silhouette: true, alpha: 0.8 });
+      const leapY = f.leap > 0 ? Math.sin(f.leap * Math.PI) * 118 : 0;
+      drawFish(ctx, f.x, f.y - leapY, f.len, f.dir, f.species, {
+        wag: f.wag, silhouette: leapY < 26, alpha: 0.85,
+        tilt: f.leap > 0 ? Math.sin(f.leap * Math.PI * 2) * 0.45 : 0,
+      });
+    }
+
+    // the fish that is deciding about your bait: a shadow closing on the
+    // bobber as the wait runs down, so the bite can be read, not guessed
+    if ((this.phase === 'waiting' || this.phase === 'bite') && this.target && this.bobber) {
+      const progress = this.phase === 'bite' ? 1
+        : Math.min(1, Math.max(0, 1 - this.waitTimer / this.waitTotal));
+      const ease = progress * progress * (3 - 2 * progress);
+      const fromX = this.bobber.x + 300;
+      const tx = fromX + (this.bobber.x - 26 - fromX) * ease;
+      const ty = WATER_Y + 44 + this.target.species.depth * 52 + Math.sin(this.time * 2.2) * 7;
+      const len = 52 + this.target.size * 0.8;
+      drawFish(ctx, tx, ty, len, -1, this.target.species, {
+        wag: this.time * 6, silhouette: true, alpha: 0.55 + progress * 0.4,
+      });
+      if (progress > 0.72 && this.phase === 'waiting') {
+        ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,233,184,0.9)';
+        ctx.fillText('something is circling the bait…', tx, ty - len * 0.34 - 8);
+      }
     }
 
     const { tipX, tipY } = drawAngler(ctx, view, this.rodAngle, this.bend);

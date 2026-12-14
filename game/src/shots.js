@@ -38,6 +38,8 @@ export function stagedState() {
     { name: 'Captain', speciesId: 'seabass', size: 79, groundId: 'pier', times: 3, day: 6 },
   ];
   s.feats = ['first', 'ten', 'fifty', 'species8', 'species20', 'big', 'release', 'reunion'];
+  s.streak = 4;
+  s.derbyBest = 186;
   s.stats = { caught: 63, kept: 48, released: 15, reunions: 4, earned: 3910, bestSize: 112, bestDay: 640, species: 21 };
   s.today = { caught: 7, earned: 286, best: 64, bestName: 'Pier Seabass' };
   s.log = [
