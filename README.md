@@ -1,4 +1,4 @@
-# Tide Ledger — 6 fishing grounds, 4 dayparts, 32 species, 18 tackle upgrades, a shop, a logbook, 12 feats, harbour orders, derby mode, and released fish who remember you
+# Tide Ledger — 6 fishing grounds, 4 dayparts, living tides, 32 species, 18 tackle upgrades, a shop, a logbook, 12 feats, harbour orders, derby mode, and released fish who remember you
 
 [![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/chenzui9577/tide-ledger-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
@@ -35,7 +35,10 @@ remembers your hands. Because it does. ★
 
 - **6 fishing grounds**, each with its own painted scene, species pool and
   rank gate; **4 dayparts** (dawn/day/dusk/night) with changing light, sun
-  and moon, lighthouse beam and lit harbour windows; **4 weathers**.
+  and moon, lighthouse beam and lit harbour windows; **4 weathers**; and a
+  **living tide** (flood/high/ebb/low on a six-hour cycle) that moves fish
+  inshore, brings deep species close at high water, and stills the harbour
+  at low tide.
 - **32 species** with rarity, size ranges, favoured bait, depth zone, active
   hours and procedural art (shape, pattern, colours) — tracked in a codex
   with counts, personal bests and hints for the undiscovered.

@@ -3,7 +3,7 @@
 // Also the catch card, day summary and help overlays.
 
 import { GROUNDS, SPECIES, TACKLE, FEATS, DAYPARTS, RARITY_NAMES, RARITY_COLORS } from './data.js';
-import { speciesById, groundById, rankOf, daypartOf, clockText, weatherOf, tackleStats } from './state.js';
+import { speciesById, groundById, rankOf, daypartOf, clockText, weatherOf, tackleStats, tideOf } from './state.js';
 import { drawFish } from './art.js';
 import { sfx } from './audio.js';
 
@@ -64,6 +64,9 @@ export class UI {
     $('#hud-clock').textContent = `${dp.icon} ${clockText(s.minutes)} · ${dp.name}`;
     $('#hud-weather').textContent = `${weather.icon} ${weather.name}`;
     $('#hud-weather').title = weather.note;
+    const tide = tideOf(s.minutes);
+    $('#hud-tide').textContent = `${tide.icon} ${tide.name}`;
+    $('#hud-tide').title = tide.note;
     $('#hud-coins').textContent = `◉ ${s.coins} coins`;
     $('#hud-creel').textContent = `Creel ${s.creel.length} fish · ${creelValue}c`;
     const derbyChip = $('#hud-derby');
@@ -119,6 +122,8 @@ export class UI {
         <p class="order-line">${weather.note}</p>
         <p class="order-hint">Bite by daypart — ◐ Dawn ×1.25 · ☀ Day ×1.0 · ◑ Dusk ×1.3 · ☾ Night ×0.85
         (but the legendary ones only move at night).</p>
+        <p class="order-hint">${tideOf(s.minutes).icon} <b>${tideOf(s.minutes).name}</b> — ${tideOf(s.minutes).note}
+        Tide turns every 90 minutes: flood ⇑ bites ×1.2, high ▲ brings deep fish close, ebb ⇓ ×1.05, low ▼ ×0.85.</p>
       </article>`;
     return `<div class="panel-head"><h2>6 Fishing Grounds</h2>
       <p>Each ground holds different species. Dawn and dusk bite hardest; night belongs to the strange ones.</p></div>${derbyCard}${cards}`;

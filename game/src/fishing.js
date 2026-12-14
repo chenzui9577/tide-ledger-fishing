@@ -4,7 +4,7 @@
 // surges are telegraphed and reeling through one risks the line.
 
 import { SPECIES, DAYPARTS } from './data.js';
-import { speciesById, tackleStats, daypartOf, weatherOf } from './state.js';
+import { speciesById, tackleStats, daypartOf, weatherOf, tideOf } from './state.js';
 import { drawBackdrop, drawWater, drawAngler, drawFish, drawBobber, drawRipples, drawParticles, SCENE_W, WATER_Y, ANGLER_X } from './art.js';
 import { sfx } from './audio.js';
 
@@ -98,6 +98,9 @@ export class Fishing {
       else if (Math.abs(sp.depth - depthZone) === 1) w *= 0.75;
       else w *= 0.28;
       if (st.weather === 'fog' && sp.rarity >= 4) w *= 1.8;
+      const tide = tideOf(st.minutes);
+      if (tide.id === 'high' && sp.depth === 2) w *= 1.7;   // deep fish ride the high tide in
+      if (tide.id === 'flood' && sp.depth === 0) w *= 1.4;  // surface fish push inshore
       if (sp.rarity >= 3) w *= stats.luck;
       weighted.push([sp, w]); total += w;
     }
@@ -294,7 +297,7 @@ export class Fishing {
     const zone = this.depthZoneFor(this.bobber.x);
     this.target = this.pickFish(zone);
     const dp = DAYPARTS.find(d => d.id === daypartOf(this.state.minutes));
-    const rate = this.stats.bite * dp.bite * weatherOf(this.state.weather).bite;
+    const rate = this.stats.bite * dp.bite * weatherOf(this.state.weather).bite * tideOf(this.state.minutes).bite;
     this.waitTimer = (2.2 + this.rng() * 4.5) / rate;
     this.waitTotal = this.waitTimer;
     this.nibbleTimer = 0.8 + this.rng() * 1.2;

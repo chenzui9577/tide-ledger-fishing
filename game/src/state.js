@@ -76,6 +76,16 @@ export function daypartOf(minutes) {
   return 'night';
 }
 
+// The living tide: a six-hour cycle. Flood water brings fish inshore and
+// feeding; low water stills the harbour. Deep species ride the high tide.
+export function tideOf(minutes) {
+  const phase = ((minutes % 360) + 360) % 360 / 360;
+  if (phase < 0.25) return { id: 'flood', name: 'Flood tide', icon: '⇑', bite: 1.2, note: 'Water rising, fish moving inshore to feed.' };
+  if (phase < 0.5) return { id: 'high', name: 'High tide', icon: '▲', bite: 1.1, note: 'Full water over the banks; deep fish cruise close.' };
+  if (phase < 0.75) return { id: 'ebb', name: 'Ebb tide', icon: '⇓', bite: 1.05, note: 'Water drawing out, bait washing off the flats.' };
+  return { id: 'low', name: 'Low tide', icon: '▼', bite: 0.85, note: 'Slack, shallow water. The harbour holds its breath.' };
+}
+
 export function clockText(minutes) {
   const m = ((minutes % 1440) + 1440) % 1440;
   const hh = String(Math.floor(m / 60)).padStart(2, '0');
