@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<title>Tide Ledger — 6 fishing grounds, 4 dayparts, 32 species, 18 tackle upgrades, a shop, a logbook, 12 feats, and released fish who remember you</title>
+<style>
+  :root {
+    --ink: #eaf2f5; --ink-dim: #a9bfca; --gold: #f0b35e; --gold-soft: #ffe9b8;
+    --panel: #122635; --panel-2: #18344a; --line: rgba(159,196,214,.22);
+    --accent: #3fa7c4; --good: #7ac74f; --bad: #e85a3d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(1200px 700px at 30% -10%, #1d4258 0%, #0b1c2a 55%, #07141f 100%);
+    color: var(--ink); padding: 9px 14px 10px;
+  }
+  h1, h2, h3, .serif { font-family: Georgia, "Times New Roman", serif; }
+
+  /* ---------------------------------------------------------- top bar */
+  header {
+    display: flex; align-items: center; gap: 16px;
+    max-width: 1280px; margin: 0 auto 7px;
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 27px; letter-spacing: .14em; color: var(--gold-soft); line-height: 1.05; }
+  .brand .spec { margin: 0; font-size: 12px; color: var(--ink-dim); max-width: 520px; line-height: 1.35; }
+  .brand .spec b { color: var(--gold); font-weight: 700; }
+  .hud { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; justify-content: flex-end; max-width: 700px; }
+  .hud .chip {
+    background: rgba(18,38,53,.85); border: 1px solid var(--line); border-radius: 999px;
+    padding: 5px 11px; font-size: 12.5px; font-weight: 650; white-space: nowrap;
+  }
+  .hud .btn { padding: 6px 11px; font-size: 12.5px; }
+  .hud .chip.gold { color: var(--gold-soft); border-color: rgba(240,179,94,.45); }
+  .xp { display: flex; flex-direction: column; gap: 3px; min-width: 196px; }
+  .xp .xp-label { font-size: 11px; color: var(--ink-dim); display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; }
+  .xp .xp-track { height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+  #hud-xp-fill { height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .5s; }
+
+  /* ------------------------------------------------------------- layout */
+  main { display: flex; gap: 13px; max-width: 1280px; margin: 0 auto; align-items: flex-start; justify-content: center; }
+  .stage { flex: 1 1 auto; min-width: 0; max-width: 824px; }
+  .scene-head { display: flex; align-items: baseline; gap: 12px; margin: 1px 2px 6px; }
+  .scene-head h2 { margin: 0; font-size: 20px; color: #fff; }
+  .scene-head span { color: var(--ink-dim); font-size: 13.5px; font-style: italic; }
+  .canvas-wrap {
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(159,196,214,.35);
+    box-shadow: 0 18px 44px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.05);
+    background: #0b1c2a;
+  }
+  canvas#game { display: block; width: 100%; height: auto; aspect-ratio: 880 / 620; cursor: pointer; touch-action: none; }
+  .hint {
+    margin-top: 7px; background: rgba(18,38,53,.85); border: 1px solid var(--line);
+    border-radius: 12px; padding: 7px 13px; font-size: 13.5px; color: var(--gold-soft);
+    display: flex; gap: 10px; align-items: center; min-height: 37px;
+  }
+  .hint kbd, .help-body kbd {
+    background: #22384a; border: 1px solid var(--line); border-bottom-width: 3px;
+    border-radius: 6px; padding: 1px 7px; font: 700 12px system-ui; color: #fff;
+  }
+  .spec-strip {
+    margin: 6px 0 0; text-align: center; font-size: 11.5px; letter-spacing: .06em;
+    color: var(--ink-dim); text-transform: uppercase;
+  }
+  .spec-strip b { color: var(--gold); }
+
+  /* ------------------------------------------------------------ sidebar */
+  aside {
+    flex: 0 0 392px; background: linear-gradient(180deg, rgba(24,52,74,.92), rgba(13,32,47,.94));
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 18px 44px rgba(0,0,0,.4); display: flex; flex-direction: column;
+    max-height: calc(100vh - 118px); min-height: 620px;
+  }
+  nav.tabs { display: grid; grid-template-columns: repeat(6, 1fr); background: rgba(7,20,31,.55); }
+  nav.tabs button {
+    appearance: none; border: 0; background: transparent; color: var(--ink-dim);
+    font: 700 12.5px system-ui; padding: 12px 2px 10px; cursor: pointer;
+    border-bottom: 3px solid transparent; letter-spacing: .02em;
+  }
+  nav.tabs button:hover { color: #fff; }
+  nav.tabs button.active { color: var(--gold-soft); border-bottom-color: var(--gold); background: rgba(240,179,94,.08); }
+  #panel { overflow-y: auto; padding: 14px 15px 18px; scrollbar-width: thin; }
+  .panel-head h2 { margin: 0 0 5px; font-size: 19px; color: #fff; }
+  .panel-head p { margin: 0 0 13px; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+  .panel-head p b { color: var(--gold-soft); }
+
+  .btn {
+    appearance: none; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+    font: 700 13.5px system-ui; padding: 8px 14px; color: var(--ink);
+    background: #1d3d56; transition: transform .06s, background .15s;
+  }
+  .btn:hover:not(:disabled) { background: #26506f; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-main { background: linear-gradient(180deg, #2e8fae, #1f6f8c); border-color: rgba(110,195,232,.5); color: #fff; }
+  .btn-main:hover:not(:disabled) { background: linear-gradient(180deg, #37a5c7, #26809f); }
+  .btn-gold { background: linear-gradient(180deg, #e8a94e, #c9822e); border-color: rgba(255,217,138,.6); color: #2c1a06; }
+  .btn-gold:hover:not(:disabled) { background: linear-gradient(180deg, #f4ba63, #d8923a); }
+  .btn-ghost { background: rgba(255,255,255,.06); }
+  .btn-wide { width: 100%; }
+  .btn-big { font-size: 15.5px; padding: 12px 20px; border-radius: 12px; }
+
+  /* grounds */
+  .ground-card {
+    border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 11px;
+    background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.015));
+    position: relative; overflow: hidden;
+  }
+  .ground-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; }
+  .scene-pond::before { background: linear-gradient(90deg, #7ac74f, #3fa7c4); }
+  .scene-marsh::before { background: linear-gradient(90deg, #5a7a3d, #a8bf7a); }
+  .scene-pier::before { background: linear-gradient(90deg, #c4452b, #f0b35e); }
+  .scene-river::before { background: linear-gradient(90deg, #a86a3d, #e8c4b8); }
+  .scene-cove::before { background: linear-gradient(90deg, #2e6b4a, #6ec3e8); }
+  .scene-deep::before { background: linear-gradient(90deg, #27406b, #b06ee8); }
+  .ground-card.current { border-color: rgba(240,179,94,.65); box-shadow: 0 0 0 1px rgba(240,179,94,.3); }
+  .ground-card.locked { opacity: .72; }
+  .ground-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ground-head h3 { margin: 2px 0; font-size: 17px; color: #fff; }
+  .ground-badge { font: 800 10px system-ui; letter-spacing: .09em; color: var(--gold); border: 1px solid rgba(240,179,94,.5); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .ground-tag { margin: 1px 0 5px; font-style: italic; color: var(--gold-soft); font-size: 13px; }
+  .ground-desc { margin: 0 0 7px; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+  .ground-meta { margin: 0 0 10px; font-size: 12.5px; color: #cfe3ec; }
+
+  /* codex */
+  .codex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .codex-cell { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: rgba(255,255,255,.04); }
+  .codex-cell.undiscovered { background: rgba(0,0,0,.18); }
+  .codex-fish { width: 100%; height: auto; display: block; }
+  .codex-cell h4 { margin: 3px 0 1px; font-size: 14.5px; }
+  .codex-rarity { margin: 0; font-size: 11.5px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: .05em; }
+  .codex-meta { margin: 5px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-dim); }
+
+  /* shop */
+  .shop-group { margin: 17px 0 9px; font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--gold); }
+  .shop-item {
+    display: flex; gap: 11px; align-items: center; justify-content: space-between;
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; margin-bottom: 8px;
+    background: rgba(255,255,255,.04);
+  }
+  .shop-item.equipped { border-color: rgba(122,199,79,.55); }
+  .shop-info h4 { margin: 0 0 3px; font-size: 14.5px; color: #fff; }
+  .shop-info p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-dim); }
+  .shop-info .shop-stat { color: #cfe3ec; font-weight: 650; margin-top: 3px; }
+  .tag { font: 800 9.5px system-ui; letter-spacing: .08em; color: #0e2412; background: var(--good); border-radius: 999px; padding: 2px 7px; vertical-align: 2px; }
+  .tag-owned { background: #9fc4d6; color: #10222f; }
+
+  /* orders */
+  .order-card { border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 11px; background: rgba(255,255,255,.04); }
+  .order-card.done { opacity: .62; }
+  .order-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .order-head h3 { margin: 0; font-size: 16px; color: #fff; }
+  .order-reward { font-weight: 800; color: var(--gold); }
+  .order-line { margin: 4px 0 7px; font-style: italic; color: var(--ink-dim); font-size: 13px; }
+  .order-need { margin: 0 0 4px; font-size: 14px; }
+  .order-progress { color: var(--ink-dim); }
+  .order-hint { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-dim); }
+
+  /* log + feats */
+  .ledger-list { margin: 0 0 6px; padding-left: 18px; font-size: 13px; line-height: 1.65; color: var(--ink-dim); }
+  .ledger-list b { color: var(--gold-soft); }
+  .log-day { color: var(--accent); font-weight: 700; }
+  .log-feat { color: var(--gold-soft); }
+  .log-catch { color: #cfe3ec; }
+  .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .feat-cell { border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; background: rgba(0,0,0,.16); }
+  .feat-cell.earned { background: linear-gradient(180deg, rgba(240,179,94,.16), rgba(240,179,94,.04)); border-color: rgba(240,179,94,.55); }
+  .feat-medal { font-size: 27px; color: var(--gold); line-height: 1; }
+  .feat-cell h4 { margin: 6px 0 3px; font-size: 14px; color: #fff; }
+  .feat-cell p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-dim); }
+  .feat-state { margin-top: 6px !important; font-weight: 700; color: var(--gold) !important; }
+
+  /* ------------------------------------------------------------- overlay */
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(4,13,21,.66); backdrop-filter: blur(3px); z-index: 40; padding: 18px;
+  }
+  #overlay.show { display: flex; }
+  .overlay-card {
+    width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; text-align: center;
+    background: linear-gradient(180deg, #1b3a52, #102635);
+    border: 1px solid rgba(240,179,94,.5); border-radius: 20px; padding: 26px 30px 24px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  }
+  .catch-kicker { margin: 0; font: 800 12px system-ui; letter-spacing: .16em; color: var(--gold); }
+  .catch-name { margin: 7px 0 4px; font-size: 31px; color: #fff; }
+  #catch-fish { width: 100%; height: auto; }
+  .catch-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 10px 0 12px; }
+  .catch-stats div { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 12px; padding: 9px 4px; }
+  .catch-stats span { display: block; font-size: 17px; font-weight: 800; color: #fff; }
+  .catch-stats label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-dim); }
+  .catch-blurb { margin: 0 0 8px; font-style: italic; color: var(--ink-dim); line-height: 1.55; font-size: 14.5px; }
+  .catch-friend { color: var(--gold-soft); font-size: 14px; line-height: 1.5; }
+  .catch-actions { display: flex; gap: 11px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .catch-note { font-size: 12.5px; color: var(--ink-dim); margin: 11px 0 0; line-height: 1.5; }
+  .help-body { text-align: left; font-size: 14.5px; line-height: 1.65; color: var(--ink-dim); }
+  .help-body b { color: var(--gold-soft); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: linear-gradient(180deg, #2a4d68, #18344a); color: var(--gold-soft);
+    border: 1px solid rgba(240,179,94,.6); border-radius: 999px; padding: 11px 22px;
+    font-weight: 750; font-size: 14.5px; opacity: 0; pointer-events: none; z-index: 50;
+    transition: opacity .3s, transform .3s; box-shadow: 0 14px 36px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (max-width: 980px) {
+    main { flex-direction: column; }
+    aside { flex: none; width: 100%; max-height: none; min-height: 0; }
+    .brand .spec { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>TIDE LEDGER</h1>
+    <p class="spec"><b>6</b> fishing grounds · <b>4</b> dayparts · <b>32</b> species · <b>18</b> tackle upgrades ·
+      shop, logbook &amp; <b>12</b> feats — and every fish you release <b>remembers you</b>.</p>
+  </div>
+  <div class="hud">
+    <span class="chip" id="hud-day">Day 1</span>
+    <span class="chip" id="hud-clock">◐ 06:00 · Dawn</span>
+    <span class="chip" id="hud-weather">☀ Sunny</span>
+    <span class="chip gold" id="hud-coins">◉ 40 coins</span>
+    <span class="chip" id="hud-creel">Creel 0 fish · 0c</span>
+    <div class="xp">
+      <div class="xp-label"><span id="hud-rank">Rank 1 · Pond Dabbler</span><span id="hud-xp-label">0 XP</span></div>
+      <div class="xp-track"><div id="hud-xp-fill"></div></div>
+    </div>
+    <button class="btn btn-ghost" id="btn-help" title="How to play (H)">? Help</button>
+    <button class="btn btn-ghost" id="btn-mute" title="Toggle sound (M)">🔊 Sound on</button>
+    <button class="btn btn-gold" id="btn-sleep" title="End the day and read the ledger">☾ Sleep</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="scene-head"><h2 id="scene-title">Dawnmere Pond</h2><span id="scene-tag">Still water, patient fish</span></div>
+    <div class="canvas-wrap">
+      <canvas id="game" width="880" height="620"
+        aria-label="Tide Ledger fishing scene. Hold space to charge a cast, release to throw, strike when the bobber plunges, hold to reel and ease off when the fish surges."></canvas>
+    </div>
+    <div class="hint" id="hint">Hold <kbd>SPACE</kbd> or press-and-hold the water to charge your cast…</div>
+    <p class="spec-strip"><b>6</b> grounds · <b>4</b> dayparts · <b>32</b> species · <b>18</b> upgrades ·
+      harbour orders · <b>12</b> feats · released fish remember you ★</p>
+  </section>
+
+  <aside>
+    <nav class="tabs" aria-label="Ledger tabs">
+      <button data-tab="grounds" class="active">Grounds</button>
+      <button data-tab="codex">Codex 32</button>
+      <button data-tab="shop">Shop</button>
+      <button data-tab="orders">Orders</button>
+      <button data-tab="log">Log</button>
+      <button data-tab="feats">Feats 12</button>
+    </nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+
+<div id="overlay" role="dialog" aria-modal="true"></div>
+<div id="toast"></div>
+<p id="status" role="status" aria-live="polite"></p>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
